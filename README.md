@@ -4,8 +4,19 @@ Barrierearmes HTML-Grundgerüst für den Newsletter des Personalrats 57 (Kommuna
 
 ## Inhalte
 
-- `newsletter.html` – das Gerüst (Tabellen-Layout, Inline-CSS, 600 px breit)
+- `generator.html` – Bildschirm-Oberfläche zum Erstellen neuer Ausgaben (siehe unten)
+- `newsletter.html` – das Gerüst als Referenz und zum direkten Bearbeiten (Tabellen-Layout, Inline-CSS, 600 px breit)
 - `logo-pr.png` – Logo des Personalrats
+
+## Newsletter-Generator (für Redaktion ohne HTML-Kenntnisse)
+
+1. `generator.html` im Browser öffnen (Doppelklick, keine Installation, funktioniert offline).
+2. Ausgabe, Abschnitte, Termine, Links und Kontakt-E-Mail eintragen. Bei Fotos ist ein Alt-Text Pflicht; das Formular weist auf fehlende Angaben hin.
+3. „Newsletter erzeugen“ klicken, dann die HTML-Datei herunterladen. Logo, Fotos und die erzeugte Datei in einen gemeinsamen Ordner legen.
+4. Optional die Foto-Liste (TXT) herunterladen: Sie nennt je Foto die Datei, den Abschnitt und den Alt-Text für das manuelle Einfügen in Outlook.
+5. Erzeugte Datei im Browser öffnen, alles kopieren, in Outlook einfügen (Details oben unter „Hinweise zur Verwendung“).
+
+Feste Bestandteile (Logo, Impressum, Farben, Grundstruktur) sind im Generator hinterlegt und im Formular nicht veränderbar. Stammdaten pflegt eine administrierende Person direkt in `generator.html` (Konstanten `LOGO_SRC`, `LOGO_ALT`, `IMPRESSUM_HTML`, `IMPRESSUM_KONTAKT_HTML`, `FUSS_LINKS_HTML` im Script-Block `newsletter-builder`).
 
 ## Hinweise zur Verwendung
 
