@@ -133,7 +133,13 @@ function buildNewsletter(daten) {
       html += "<p style=\"margin:0 0 8px 0;\"><a href=\"" + escapeHtml(a.linkUrl) + "\" style=\"" + LINK_STIL + "\">" + escapeHtml(a.linkText) + "</a></p>\n";
     }
     if (a.fotoDatei) {
-      html += "<p style=\"margin:0 0 8px 0;\"><img src=\"" + escapeHtml(a.fotoDatei) + "\" alt=\"" + escapeHtml(a.fotoAlt) + "\" style=\"max-width:100%; height:auto; border:0;\"></p>\n";
+      const groesse = ["200", "350", "552"].indexOf(a.fotoGroesse) >= 0 ? a.fotoGroesse : "350";
+      const vollbild = a.fotoVollbild || a.fotoDatei;
+      const img = "<img src=\"" + escapeHtml(a.fotoDatei) + "\" width=\"" + groesse + "\" alt=\"" + escapeHtml(a.fotoAlt) + "\" style=\"display:block; width:100%; max-width:" + groesse + "px; height:auto; border:0;\">";
+      html += "<p style=\"margin:0 0 4px 0;\"><a href=\"" + escapeHtml(vollbild) + "\" style=\"text-decoration:none;\">" + img + "</a></p>\n";
+      if (a.fotoQuelle) {
+        html += "<p style=\"margin:0 0 8px 0; font-size:13px; line-height:1.5; color:#1a1a1a;\">Foto: " + escapeHtml(a.fotoQuelle) + "</p>\n";
+      }
     }
     html += rueckLink("#0032ff");
     return html;
@@ -163,7 +169,13 @@ function buildNewsletter(daten) {
 function buildFotoListe(daten) {
   const zeilen = daten.abschnitte
     .filter(a => a.fotoDatei)
-    .map(a => "Abschnitt „" + a.titel + "“: Datei " + a.fotoDatei + " einfuegen, Alt-Text: " + a.fotoAlt);
+    .map(a => {
+      const groesse = ["200", "350", "552"].indexOf(a.fotoGroesse) >= 0 ? a.fotoGroesse : "350";
+      let zeile = "Abschnitt „" + a.titel + "“: Datei " + a.fotoDatei + " einfuegen (Anzeigegroesse " + groesse + " px), Alt-Text: " + a.fotoAlt;
+      if (a.fotoQuelle) zeile += ", Quelle: " + a.fotoQuelle;
+      if (a.fotoVollbild) zeile += ", Vollansicht verlinken auf: " + a.fotoVollbild;
+      return zeile;
+    });
   if (!zeilen.length) return "Diese Ausgabe enthaelt keine Fotos.";
   return "Foto-Liste fuer die Outlook-Einbindung\n\n" + zeilen.join("\n\n") + "\n\nLogo nicht vergessen: logo-pr.png mit Alt-Text \"" + LOGO_ALT + "\"";
 }
@@ -213,7 +225,17 @@ function addAbschnitt() {
   beschriftetesFeld(fs, "Foto (optional)", "abschnitt-foto-" + nr, "file");
   fs.querySelector("input[type=file]").accept = "image/*";
   beschriftetesFeld(fs, "Alt-Text des Fotos (Pflicht, sobald ein Foto gewaehlt ist)", "abschnitt-alt-" + nr);
-  fs.appendChild(element("p", { class: "hinweis" }, "Das Foto wird in Outlook von Hand eingefuegt. Die Foto-Liste (TXT) nennt Datei, Position und Alt-Text."));
+  fs.appendChild(element("label", { labelFor: "abschnitt-groesse-" + nr }, "Anzeigegroesse des Fotos im Newsletter"));
+  const groesse = element("select", { id: "abschnitt-groesse-" + nr });
+  [["200", "Klein (200 px)"], ["350", "Mittel (350 px, Standard)"], ["552", "Gross (552 px, volle Textbreite)"]].forEach(option => {
+    const el = element("option", { value: option[0] }, option[1]);
+    if (option[0] === "350") el.selected = true;
+    groesse.appendChild(el);
+  });
+  fs.appendChild(groesse);
+  beschriftetesFeld(fs, "Foto-Quelle (optional, z. B. Name der Fotografin oder Agentur)", "abschnitt-quelle-" + nr);
+  beschriftetesFeld(fs, "Link zur Vollansicht (optional, z. B. Intranet-Adresse des Fotos)", "abschnitt-vollbild-" + nr, "url", "https://…");
+  fs.appendChild(element("p", { class: "hinweis" }, "Das Foto wird in Outlook von Hand eingefuegt. Die Foto-Liste (TXT) nennt Datei, Position, Groesse, Alt-Text und Quelle. Damit Empfaenger das Foto per Klick vergroessern koennen, muss es unter einer fuer sie erreichbaren Adresse liegen (z. B. im Intranet) und diese hier als Link zur Vollansicht eingetragen sein. Ohne diesen Link funktioniert die Vollansicht nur in der lokalen Browser-Vorschau."));
   entfernenKnopf(fs, fs);
   document.getElementById("abschnitte").appendChild(fs);
 }
@@ -265,6 +287,9 @@ function sammleDaten() {
     const fotoInput = fs.querySelector("input[type=file]");
     const fotoDatei = fotoInput.files.length ? fotoInput.files[0].name : "";
     const fotoAlt = fs.querySelector("input[id^=abschnitt-alt]").value.trim();
+    const fotoGroesse = fs.querySelector("select[id^=abschnitt-groesse]").value;
+    const fotoQuelle = fs.querySelector("input[id^=abschnitt-quelle]").value.trim();
+    const fotoVollbild = fs.querySelector("input[id^=abschnitt-vollbild]").value.trim();
 
     if (!titel && !text && !fotoDatei) return;
     if (!titel) fehler.push("Abschnitt " + nr + ": Bitte einen Titel vergeben.");
@@ -272,7 +297,7 @@ function sammleDaten() {
     if (fotoDatei && !fotoAlt) fehler.push("Abschnitt „" + titel + "“: Bitte einen Alt-Text fuer das Foto angeben.");
     if ((linkText && !linkUrl) || (!linkText && linkUrl)) fehler.push("Abschnitt „" + titel + "“: Link-Text und Link-Adresse gehoeren zusammen.");
 
-    daten.abschnitte.push({ titel: titel, text: text, linkText: linkText, linkUrl: linkUrl, fotoDatei: fotoDatei, fotoAlt: fotoAlt });
+    daten.abschnitte.push({ titel: titel, text: text, linkText: linkText, linkUrl: linkUrl, fotoDatei: fotoDatei, fotoAlt: fotoAlt, fotoGroesse: fotoGroesse, fotoQuelle: fotoQuelle, fotoVollbild: fotoVollbild });
   });
 
   document.querySelectorAll("#termine .eintrag").forEach((div, i) => {

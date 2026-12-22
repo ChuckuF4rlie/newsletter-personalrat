@@ -11,7 +11,7 @@ Barrierearmes HTML-Grundgerüst für den Newsletter des Personalrats 57 (Kommuna
 ## Newsletter-Generator (für Redaktion ohne HTML-Kenntnisse)
 
 1. `generator.html` im Browser öffnen (Doppelklick, keine Installation, funktioniert offline).
-2. Ausgabe, Abschnitte, Termine, Links und Kontakt-E-Mail eintragen. Bei Fotos ist ein Alt-Text Pflicht; das Formular weist auf fehlende Angaben hin.
+2. Ausgabe, Abschnitte, Termine, Links und Kontakt-E-Mail eintragen. Bei Fotos ist ein Alt-Text Pflicht; das Formular weist auf fehlende Angaben hin. Pro Foto lassen sich die Anzeigegröße (200/350/552 px), eine Quellenangabe (erscheint als Bildunterschrift „Foto: …“) und ein Link zur Vollansicht hinterlegen. Damit Empfänger die Vollansicht per Klick öffnen können, muss das Foto unter einer für sie erreichbaren Adresse liegen (z. B. Intranet); ohne diesen Link funktioniert die Vollansicht nur in der lokalen Browser-Vorschau.
 3. „Newsletter erzeugen“ klicken, dann die HTML-Datei herunterladen. Logo, Fotos und die erzeugte Datei in einen gemeinsamen Ordner legen.
 4. Optional die Foto-Liste (TXT) herunterladen: Sie nennt je Foto die Datei, den Abschnitt und den Alt-Text für das manuelle Einfügen in Outlook.
 5. Erzeugte Datei im Browser öffnen, alles kopieren, in Outlook einfügen (Details oben unter „Hinweise zur Verwendung“).
