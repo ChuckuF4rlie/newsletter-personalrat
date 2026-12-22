@@ -11,12 +11,12 @@ Barrierearmes HTML-Grundgerüst für den Newsletter des Personalrats 57 (Kommuna
 ## Newsletter-Generator (für Redaktion ohne HTML-Kenntnisse)
 
 1. `generator.html` im Browser öffnen (Doppelklick, keine Installation, funktioniert offline).
-2. Ausgabe, Abschnitte, Termine, Links und Kontakt-E-Mail eintragen. Bei Fotos ist ein Alt-Text Pflicht; das Formular weist auf fehlende Angaben hin. Pro Foto lassen sich die Anzeigegröße (200/350/552 px), eine Quellenangabe (erscheint als Bildunterschrift „Foto: …“) und ein Link zur Vollansicht hinterlegen. Damit Empfänger die Vollansicht per Klick öffnen können, muss das Foto unter einer für sie erreichbaren Adresse liegen (z. B. Intranet); ohne diesen Link funktioniert die Vollansicht nur in der lokalen Browser-Vorschau.
+2. Ausgabe, Abschnitte, Termine, Links und bei Bedarf die Mitgliederliste (Name und Funktion) eintragen. Die Kontaktdaten (Adresse, Telefon, E-Mail) sind fest hinterlegt und werden automatisch ausgegeben. Bei Fotos ist ein Alt-Text Pflicht; das Formular weist auf fehlende Angaben hin. Pro Foto lassen sich die Anzeigegröße (200/350/552 px), eine Quellenangabe (erscheint als Bildunterschrift „Foto: …“) und ein Link zur Vollansicht hinterlegen. Damit Empfänger die Vollansicht per Klick öffnen können, muss das Foto unter einer für sie erreichbaren Adresse liegen (z. B. Intranet); ohne diesen Link funktioniert die Vollansicht nur in der lokalen Browser-Vorschau.
 3. „Newsletter erzeugen“ klicken, dann die HTML-Datei herunterladen. Logo, Fotos und die erzeugte Datei in einen gemeinsamen Ordner legen.
 4. Optional die Foto-Liste (TXT) herunterladen: Sie nennt je Foto die Datei, den Abschnitt und den Alt-Text für das manuelle Einfügen in Outlook.
 5. Erzeugte Datei im Browser öffnen, alles kopieren, in Outlook einfügen (Details oben unter „Hinweise zur Verwendung“).
 
-Feste Bestandteile (Logo, Impressum, Farben, Grundstruktur) sind im Generator hinterlegt und im Formular nicht veränderbar. Stammdaten pflegt eine administrierende Person direkt in `generator.html` (Konstanten `LOGO_SRC`, `LOGO_ALT`, `IMPRESSUM_HTML`, `IMPRESSUM_KONTAKT_HTML`, `FUSS_LINKS_HTML` im Script-Block `newsletter-builder`).
+Feste Bestandteile (Logo, Impressum, Farben, Grundstruktur) sind im Generator hinterlegt und im Formular nicht veränderbar. Stammdaten pflegt eine administrierende Person direkt in `generator.html` (Konstanten `LOGO_SRC`, `LOGO_ALT`, `PR_ADRESSE_HTML`, `PR_TELEFON`, `PR_EMAIL`, `IMPRESSUM_HTML`, `IMPRESSUM_KONTAKT_HTML`, `FUSS_LINKS_HTML` im Script-Block `newsletter-builder`). Die Platzhalter `[Telefonnummer]`, `[Straße und Hausnummer]`, `[PLZ]` und `personalrat@example.org` muss die administrierende Person einmal durch die echten Angaben ersetzen; sie gelten dann für jede Ausgabe.
 
 ## Hinweise zur Verwendung
 

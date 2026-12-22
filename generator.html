@@ -35,7 +35,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 
 <div class="fest">
 <h2 style="margin-top:0;">Feste Bestandteile (unver&auml;nderlich)</h2>
-<p class="hinweis">Logo (<code>logo-pr.png</code>), Impressum, Farben und die barrierefreie Grundstruktur sind fest hinterlegt und werden bei jeder Ausgabe automatisch &uuml;bernommen. &Auml;nderungen an diesen Stammdaten sind nur in der Datei selbst m&ouml;glich.</p>
+<p class="hinweis">Logo (<code>logo-pr.png</code>), Impressum, Kontaktdaten (Adresse, Telefon, E-Mail), Farben und die barrierefreie Grundstruktur sind fest hinterlegt und werden bei jeder Ausgabe automatisch &uuml;bernommen. &Auml;nderungen an diesen Stammdaten sind nur in der Datei selbst m&ouml;glich.</p>
 </div>
 
 <form id="formular">
@@ -58,9 +58,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 <div id="links"></div>
 <button type="button" class="sekundaer" id="add-link">Link hinzuf&uuml;gen</button>
 
-<h2>Kontakt</h2>
-<label for="kontakt">E-Mail-Adresse f&uuml;r R&uuml;ckfragen</label>
-<input type="email" id="kontakt" value="personalrat@example.org">
+<h2>Mitglieder</h2>
+<p class="hinweis">Erscheint am Ende des Newsletters vor dem Impressum &ndash; als Liste mit Name und Funktion. Leer lassen, wenn die Ausgabe keine Mitgliederliste enthalten soll. Die Kontaktdaten (Adresse, Telefon, E-Mail) sind fest hinterlegt und erscheinen automatisch.</p>
+<div id="mitglieder"></div>
+<button type="button" class="sekundaer" id="add-mitglied">Mitglied hinzuf&uuml;gen</button>
 
 <h2>Erzeugen</h2>
 <button type="submit">Newsletter erzeugen</button>
@@ -86,8 +87,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 
 const LOGO_SRC = "logo-pr.png";
 const LOGO_ALT = "Personalrat 57 – Kommunale Kinder-, Jugend- und Familienhilfe. Eigenbetrieb der Stadt Frankfurt am Main.";
-const IMPRESSUM_HTML = "Personalrat 57 &middot; Kommunale Kinder-, Jugend- und Familienhilfe &middot; Eigenbetrieb der Stadt Frankfurt am Main<br>[Stra&szlig;e und Hausnummer] &middot; [PLZ] Frankfurt am Main";
-const IMPRESSUM_KONTAKT_HTML = "Vertreten durch: [Name, Funktion]";
+const PR_ADRESSE_HTML = "[Stra&szlig;e und Hausnummer] &middot; [PLZ] Frankfurt am Main";
+const PR_TELEFON = "[Telefonnummer]";
+const PR_EMAIL = "personalrat@example.org";
+const IMPRESSUM_HTML = "Personalrat 57 &middot; Kommunale Kinder-, Jugend- und Familienhilfe &middot; Eigenbetrieb der Stadt Frankfurt am Main<br>" + PR_ADRESSE_HTML;
+const IMPRESSUM_KONTAKT_HTML = "Vertreten durch: [Name, Funktion] &middot; Telefon: " + PR_TELEFON;
 const FUSS_LINKS_HTML = "<a href=\"https://example.org/impressum\" style=\"color:#0032ff; text-decoration:underline;\">Impressum</a> &middot; <a href=\"https://example.org/datenschutz\" style=\"color:#0032ff; text-decoration:underline;\">Datenschutz</a> &middot; <a href=\"https://example.org/abmelden\" style=\"color:#0032ff; text-decoration:underline;\">Newsletter abbestellen</a>";
 
 function escapeHtml(wert) {
@@ -118,6 +122,7 @@ function buildNewsletter(daten) {
   if (daten.termine.length) punkte.push({ id: "termine", titel: "Termine" });
   if (daten.links.length) punkte.push({ id: "dokumente", titel: "Dokumente und Links" });
   punkte.push({ id: "kontakt", titel: "Kontakt" });
+  if (daten.mitglieder.length) punkte.push({ id: "mitglieder", titel: "Mitglieder" });
   punkte.push({ id: "impressum", titel: "Impressum" });
 
   const toc = punkte
@@ -161,9 +166,17 @@ function buildNewsletter(daten) {
     linksHtml = "<a name=\"dokumente\"></a>\n<h2 id=\"dokumente\" style=\"margin:24px 0 12px 0; " + FONT + " font-size:22px; line-height:1.3; color:#0d278a;\">Dokumente und Links</h2>\n<ul style=\"margin:0 0 8px 0; padding-left:24px;\">\n" + eintraege + "\n</ul>\n" + rueckLink("#0032ff");
   }
 
-  const kontaktHtml = "<a name=\"kontakt\"></a>\n<h2 id=\"kontakt\" style=\"margin:24px 0 12px 0; " + FONT + " font-size:22px; line-height:1.3; color:#0d278a;\">Kontakt</h2>\n<p style=\"margin:0 0 8px 0;\">Fragen und R&uuml;ckmeldungen: <a href=\"mailto:" + escapeHtml(daten.kontakt) + "\" style=\"" + LINK_STIL + "\">" + escapeHtml(daten.kontakt) + "</a>.</p>\n" + rueckLink("#0032ff");
+  const kontaktHtml = "<a name=\"kontakt\"></a>\n<h2 id=\"kontakt\" style=\"margin:24px 0 12px 0; " + FONT + " font-size:22px; line-height:1.3; color:#0d278a;\">Kontakt</h2>\n<p style=\"margin:0 0 8px 0;\">Personalrat 57<br>" + PR_ADRESSE_HTML + "<br>Telefon: " + PR_TELEFON + "<br>E-Mail: <a href=\"mailto:" + PR_EMAIL + "\" style=\"" + LINK_STIL + "\">" + PR_EMAIL + "</a>.</p>\n" + rueckLink("#0032ff");
 
-  return "<!DOCTYPE html>\n<html lang=\"de\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Newsletter des Personalrats – Ausgabe " + escapeHtml(daten.nummer) + "</title>\n</head>\n<body style=\"margin:0; padding:0; background-color:#ffffff;\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#ffffff;\">\n<tr>\n<td align=\"center\" style=\"padding:0;\">\n\n<table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:600px; max-width:600px;\">\n\n<tr>\n<td style=\"padding:24px 24px 16px 24px; background-color:#ffffff;\">\n<img src=\"" + LOGO_SRC + "\" width=\"552\" height=\"87\" alt=\"" + LOGO_ALT + "\" style=\"display:block; width:100%; max-width:552px; height:auto; border:0; " + FONT + "\">\n</td>\n</tr>\n\n<tr>\n<td bgcolor=\"#0d278a\" style=\"padding:24px; background-color:#0d278a;\">\n<h1 style=\"margin:0 0 8px 0; " + FONT + " font-size:28px; line-height:1.3; font-weight:700; color:#ffffff;\">Newsletter des Personalrats</h1>\n<p style=\"margin:0; " + FONT + " font-size:16px; line-height:1.5; color:#ffffff;\">Ausgabe " + escapeHtml(daten.nummer) + " &middot; " + escapeHtml(daten.datum) + "</p>\n</td>\n</tr>\n\n<tr>\n<td style=\"padding:24px; " + FONT + " font-size:16px; line-height:1.6; color:#1a1a1a;\">\n\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n<tr>\n<td bgcolor=\"#0d278a\" style=\"padding:2px; background-color:#0d278a;\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n<tr>\n<td bgcolor=\"#ffffff\" style=\"padding:16px 20px; background-color:#ffffff; " + FONT + "\">\n<h2 id=\"inhalt\" style=\"margin:0 0 12px 0; " + FONT + " font-size:22px; line-height:1.3; color:#0d278a;\">In dieser Ausgabe</h2>\n<ul style=\"margin:0; padding-left:24px; font-size:16px; line-height:1.8; color:#1a1a1a;\">\n" + toc + "\n</ul>\n</td>\n</tr>\n</table>\n</td>\n</tr>\n</table>\n\n" + abschnitteHtml + "\n\n" + termineHtml + "\n\n" + linksHtml + "\n\n" + kontaktHtml + "\n\n</td>\n</tr>\n\n<tr>\n<td style=\"padding:24px; border-top:2px solid #0d278a; " + FONT + " font-size:14px; line-height:1.6; color:#1a1a1a;\">\n<a name=\"impressum\"></a>\n<h2 id=\"impressum\" style=\"margin:0 0 8px 0; " + FONT + " font-size:18px; line-height:1.3; color:#0d278a;\">Impressum</h2>\n<p style=\"margin:0 0 8px 0;\">" + IMPRESSUM_HTML + "</p>\n<p style=\"margin:0 0 8px 0;\">" + IMPRESSUM_KONTAKT_HTML + " &middot; E-Mail: <a href=\"mailto:" + escapeHtml(daten.kontakt) + "\" style=\"" + LINK_STIL + "\">" + escapeHtml(daten.kontakt) + "</a></p>\n<p style=\"margin:0 0 8px 0;\">" + FUSS_LINKS_HTML + "</p>\n" + rueckLink("#0032ff") + "\n</td>\n</tr>\n\n</table>\n\n</td>\n</tr>\n</table>\n</body>\n</html>";
+  let mitgliederHtml = "";
+  if (daten.mitglieder.length) {
+    const eintraege = daten.mitglieder
+      .map(m => "<li style=\"margin-bottom:8px;\"><strong>" + escapeHtml(m.name) + "</strong>, " + escapeHtml(m.funktion) + "</li>")
+      .join("\n");
+    mitgliederHtml = "<a name=\"mitglieder\"></a>\n<h2 id=\"mitglieder\" style=\"margin:24px 0 12px 0; " + FONT + " font-size:22px; line-height:1.3; color:#0d278a;\">Mitglieder</h2>\n<ul style=\"margin:0 0 8px 0; padding-left:24px;\">\n" + eintraege + "\n</ul>\n" + rueckLink("#0032ff");
+  }
+
+  return "<!DOCTYPE html>\n<html lang=\"de\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Newsletter des Personalrats – Ausgabe " + escapeHtml(daten.nummer) + "</title>\n</head>\n<body style=\"margin:0; padding:0; background-color:#ffffff;\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#ffffff;\">\n<tr>\n<td align=\"center\" style=\"padding:0;\">\n\n<table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:600px; max-width:600px;\">\n\n<tr>\n<td style=\"padding:24px 24px 16px 24px; background-color:#ffffff;\">\n<img src=\"" + LOGO_SRC + "\" width=\"552\" height=\"87\" alt=\"" + LOGO_ALT + "\" style=\"display:block; width:100%; max-width:552px; height:auto; border:0; " + FONT + "\">\n</td>\n</tr>\n\n<tr>\n<td bgcolor=\"#0d278a\" style=\"padding:24px; background-color:#0d278a;\">\n<h1 style=\"margin:0 0 8px 0; " + FONT + " font-size:28px; line-height:1.3; font-weight:700; color:#ffffff;\">Newsletter des Personalrats</h1>\n<p style=\"margin:0; " + FONT + " font-size:16px; line-height:1.5; color:#ffffff;\">Ausgabe " + escapeHtml(daten.nummer) + " &middot; " + escapeHtml(daten.datum) + "</p>\n</td>\n</tr>\n\n<tr>\n<td style=\"padding:24px; " + FONT + " font-size:16px; line-height:1.6; color:#1a1a1a;\">\n\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n<tr>\n<td bgcolor=\"#0d278a\" style=\"padding:2px; background-color:#0d278a;\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n<tr>\n<td bgcolor=\"#ffffff\" style=\"padding:16px 20px; background-color:#ffffff; " + FONT + "\">\n<h2 id=\"inhalt\" style=\"margin:0 0 12px 0; " + FONT + " font-size:22px; line-height:1.3; color:#0d278a;\">In dieser Ausgabe</h2>\n<ul style=\"margin:0; padding-left:24px; font-size:16px; line-height:1.8; color:#1a1a1a;\">\n" + toc + "\n</ul>\n</td>\n</tr>\n</table>\n</td>\n</tr>\n</table>\n\n" + abschnitteHtml + "\n\n" + termineHtml + "\n\n" + linksHtml + "\n\n" + kontaktHtml + "\n\n" + mitgliederHtml + "\n\n</td>\n</tr>\n\n<tr>\n<td style=\"padding:24px; border-top:2px solid #0d278a; " + FONT + " font-size:14px; line-height:1.6; color:#1a1a1a;\">\n<a name=\"impressum\"></a>\n<h2 id=\"impressum\" style=\"margin:0 0 8px 0; " + FONT + " font-size:18px; line-height:1.3; color:#0d278a;\">Impressum</h2>\n<p style=\"margin:0 0 8px 0;\">" + IMPRESSUM_HTML + "</p>\n<p style=\"margin:0 0 8px 0;\">" + IMPRESSUM_KONTAKT_HTML + " &middot; E-Mail: <a href=\"mailto:" + PR_EMAIL + "\" style=\"" + LINK_STIL + "\">" + PR_EMAIL + "</a></p>\n<p style=\"margin:0 0 8px 0;\">" + FUSS_LINKS_HTML + "</p>\n" + rueckLink("#0032ff") + "\n</td>\n</tr>\n\n</table>\n\n</td>\n</tr>\n</table>\n</body>\n</html>";
 }
 
 function buildFotoListe(daten) {
@@ -262,6 +275,17 @@ function addLink() {
   document.getElementById("links").appendChild(div);
 }
 
+let mitgliedNr = 0;
+function addMitglied() {
+  mitgliedNr += 1;
+  const nr = mitgliedNr;
+  const div = element("div", { class: "eintrag" });
+  beschriftetesFeld(div, "Name", "mitglied-name-" + nr);
+  beschriftetesFeld(div, "Funktion", "mitglied-funktion-" + nr, "text", "z. B. Vorsitz");
+  entfernenKnopf(div, div);
+  document.getElementById("mitglieder").appendChild(div);
+}
+
 function wert(id) {
   const el = document.getElementById(id);
   return el ? el.value.trim() : "";
@@ -275,7 +299,7 @@ function sammleDaten() {
     abschnitte: [],
     termine: [],
     links: [],
-    kontakt: wert("kontakt")
+    mitglieder: []
   };
 
   document.querySelectorAll("#abschnitte fieldset").forEach((fs, i) => {
@@ -316,7 +340,14 @@ function sammleDaten() {
     daten.links.push({ text: text, url: url });
   });
 
-  if (!daten.kontakt) fehler.push("Bitte eine Kontakt-E-Mail-Adresse angeben.");
+  document.querySelectorAll("#mitglieder .eintrag").forEach((div, i) => {
+    const name = div.querySelector("input[id^=mitglied-name]").value.trim();
+    const funktion = div.querySelector("input[id^=mitglied-funktion]").value.trim();
+    if (!name && !funktion) return;
+    if (!name || !funktion) fehler.push("Mitglied " + (i + 1) + ": Bitte Name und Funktion ausfuellen.");
+    daten.mitglieder.push({ name: name, funktion: funktion });
+  });
+
   if (!daten.abschnitte.length) fehler.push("Bitte mindestens einen Abschnitt mit Inhalt anlegen.");
 
   return { daten: daten, fehler: fehler };
@@ -328,6 +359,7 @@ let aktuelleDaten = null;
 document.getElementById("add-abschnitt").addEventListener("click", addAbschnitt);
 document.getElementById("add-termin").addEventListener("click", addTermin);
 document.getElementById("add-link").addEventListener("click", addLink);
+document.getElementById("add-mitglied").addEventListener("click", addMitglied);
 
 document.getElementById("formular").addEventListener("submit", ereignis => {
   ereignis.preventDefault();
@@ -388,6 +420,7 @@ document.getElementById("kopieren").addEventListener("click", async () => {
 addAbschnitt();
 addTermin();
 addLink();
+addMitglied();
 </script>
 </body>
 </html>
