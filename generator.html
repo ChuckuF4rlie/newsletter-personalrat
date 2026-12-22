@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Newsletter-Generator – Personalrat 57</title>
+<style>
+body { font-family: Manrope, Arial, Helvetica, sans-serif; margin: 0; background: #ffffff; color: #1a1a1a; line-height: 1.6; }
+main { max-width: 800px; margin: 0 auto; padding: 24px; }
+h1 { color: #0d278a; font-size: 28px; }
+h2 { color: #0d278a; font-size: 22px; margin-top: 32px; }
+label { display: block; font-weight: 700; margin: 12px 0 4px; }
+input[type="text"], input[type="email"], input[type="url"], textarea { width: 100%; box-sizing: border-box; padding: 8px; font: inherit; border: 2px solid #0d278a; }
+textarea { min-height: 120px; }
+fieldset { border: 2px solid #0d278a; margin: 16px 0; padding: 12px 16px; }
+legend { font-weight: 700; color: #0d278a; padding: 0 8px; }
+button { font: inherit; font-weight: 700; padding: 10px 16px; cursor: pointer; background: #0d278a; color: #ffffff; border: 2px solid #0d278a; margin: 8px 8px 8px 0; }
+button.sekundaer { background: #ffffff; color: #0d278a; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #ff4d00; outline-offset: 2px; }
+.hinweis { font-size: 14px; }
+.fest { background: #fdd574; padding: 16px; }
+#status { font-weight: 700; }
+#status.fehler { color: #a40000; }
+#ausgabe { margin-top: 24px; }
+#vorschau { width: 100%; height: 500px; border: 2px solid #0d278a; }
+#htmlcode { width: 100%; min-height: 200px; font-family: monospace; font-size: 13px; }
+.eintrag { border-bottom: 1px solid #83a6ff; padding-bottom: 8px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Newsletter-Generator</h1>
+<p>Personalrat 57 &middot; Kommunale Kinder-, Jugend- und Familienhilfe</p>
+<p class="hinweis">So funktioniert es: 1. Formular ausf&uuml;llen. 2. Auf „Newsletter erzeugen“ klicken. 3. Die HTML-Datei herunterladen und zusammen mit dem Logo und den Fotos in einen Ordner legen. 4. Die Datei im Browser &ouml;ffnen, alles kopieren und in Outlook einf&uuml;gen. Fotos werden in Outlook an der vorgesehenen Stelle eingef&uuml;gt &ndash; die Foto-Liste (TXT) zeigt dir, welches Foto mit welchem Alt-Text wohin geh&ouml;rt.</p>
+
+<div class="fest">
+<h2 style="margin-top:0;">Feste Bestandteile (unver&auml;nderlich)</h2>
+<p class="hinweis">Logo (<code>logo-pr.png</code>), Impressum, Kontaktdaten (Adresse, Telefon, E-Mail), Farben und die barrierefreie Grundstruktur sind fest hinterlegt und werden bei jeder Ausgabe automatisch &uuml;bernommen. &Auml;nderungen an diesen Stammdaten sind nur in der Datei selbst m&ouml;glich.</p>
+</div>
+
+<form id="formular">
+<h2>Ausgabe</h2>
+<label for="nummer">Ausgabennummer</label>
+<input type="text" id="nummer" placeholder="z. B. 3/2026">
+<label for="datum">Datum</label>
+<input type="text" id="datum" placeholder="z. B. 12. M&auml;rz 2026">
+
+<h2>Abschnitte</h2>
+<div id="abschnitte"></div>
+<button type="button" class="sekundaer" id="add-abschnitt">Abschnitt hinzuf&uuml;gen</button>
+
+<h2>Termine</h2>
+<p class="hinweis">Werden als Liste auf hellem Gelb ausgegeben, nicht als Tabelle. Leer lassen, wenn es keine Termine gibt.</p>
+<div id="termine"></div>
+<button type="button" class="sekundaer" id="add-termin">Termin hinzuf&uuml;gen</button>
+
+<h2>Dokumente und Links</h2>
+<div id="links"></div>
+<button type="button" class="sekundaer" id="add-link">Link hinzuf&uuml;gen</button>
+
+<h2>Mitglieder</h2>
+<p class="hinweis">Erscheint am Ende des Newsletters vor dem Impressum &ndash; als Liste mit Name und Funktion. Leer lassen, wenn die Ausgabe keine Mitgliederliste enthalten soll. Die Kontaktdaten (Adresse, Telefon, E-Mail) sind fest hinterlegt und erscheinen automatisch.</p>
+<div id="mitglieder"></div>
+<button type="button" class="sekundaer" id="add-mitglied">Mitglied hinzuf&uuml;gen</button>
+
+<h2>Erzeugen</h2>
+<button type="submit">Newsletter erzeugen</button>
+<p id="status" role="alert"></p>
+</form>
+
+<section id="ausgabe" hidden>
+<h2>Fertiger Newsletter</h2>
+<p>
+<button type="button" id="download">HTML-Datei herunterladen</button>
+<button type="button" class="sekundaer" id="kopieren">HTML-Code kopieren</button>
+<button type="button" class="sekundaer" id="fotoliste">Foto-Liste f&uuml;r Outlook (TXT)</button>
+</p>
+<h3>Vorschau</h3>
+<iframe id="vorschau" title="Vorschau des erzeugten Newsletters"></iframe>
+<h3>HTML-Code</h3>
+<textarea id="htmlcode" readonly aria-label="Erzeugter HTML-Code"></textarea>
+</section>
+</main>
+
+<script id="newsletter-builder">
+"use strict";
+
+const LOGO_SRC = "logo-pr.png";
+const LOGO_ALT = "Personalrat 57 – Kommunale Kinder-, Jugend- und Familienhilfe. Eigenbetrieb der Stadt Frankfurt am Main.";
+const PR_ADRESSE_HTML = "Bernhard-Grzimek-Allee 12-14 &middot; 60316 Frankfurt am Main";
+const PR_TELEFON = "069/ 212-37835";
+const PR_EMAIL = "57.Personalrat@stadt-frankfurt.de";
+const IMPRESSUM_HTML = "Personalrat 57 &middot; Kommunale Kinder-, Jugend- und Familienhilfe &middot; Eigenbetrieb der Stadt Frankfurt am Main<br>" + PR_ADRESSE_HTML;
+const IMPRESSUM_KONTAKT_HTML = "Vertreten durch: Werner Krone &middot; Telefon: " + PR_TELEFON;
+const FUSS_LINKS_HTML = "<a href=\"https://example.org/impressum\" style=\"color:#0032ff; text-decoration:underline;\">Impressum</a> &middot; <a href=\"https://example.org/datenschutz\" style=\"color:#0032ff; text-decoration:underline;\">Datenschutz</a> &middot; <a href=\"https://example.org/abmelden\" style=\"color:#0032ff; text-decoration:underline;\">Newsletter abbestellen</a>";
+
+function escapeHtml(wert) {
+  return String(wert)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function textAbsaetze(text) {
+  return text
+    .split(/\n\s*\n/)
+    .map(absatz => "<p style=\"margin:0 0 16px 0;\">" + escapeHtml(absatz).replace(/\n/g, "<br>") + "</p>")
+    .join("\n");
+}
+
+const FONT = "font-family:Manrope, Arial, Helvetica, sans-serif;";
+const LINK_STIL = "color:#0032ff; text-decoration:underline;";
+
+function rueckLink(farbe) {
+  return "<p style=\"margin:0; font-size:14px;\"><a href=\"#inhalt\" style=\"color:" + farbe + "; text-decoration:underline;\">Zum Inhaltsverzeichnis</a></p>";
+}
+
+function buildNewsletter(daten) {
+  const punkte = [];
+  daten.abschnitte.forEach((a, i) => punkte.push({ id: "abschnitt-" + (i + 1), titel: a.titel }));
+  if (daten.termine.length) punkte.push({ id: "termine", titel: "Termine" });
+  if (daten.links.length) punkte.push({ id: "dokumente", titel: "Dokumente und Links" });
+  punkte.push({ id: "kontakt", titel: "Kontakt" });
+  if (daten.mitglieder.length) punkte.push({ id: "mitglieder", titel: "Mitglieder" });
+  punkte.push({ id: "impressum", titel: "Impressum" });
+
+  const toc = punkte
+    .map(p => "<li><a href=\"#" + p.id + "\" style=\"" + LINK_STIL + "\">" + escapeHtml(p.titel) + "</a></li>")
+    .join("\n");
+
+  const abschnitteHtml = daten.abschnitte.map((a, i) => {
+    const id = "abschnitt-" + (i + 1);
+    let html = "<a name=\"" + id + "\"></a>\n";
+    html += "<h2 id=\"" + id + "\" style=\"margin:24px 0 12px 0; " + FONT + " font-size:22px; line-height:1.3; color:#0d278a;\">" + escapeHtml(a.titel) + "</h2>\n";
+    html += textAbsaetze(a.text) + "\n";
+    if (a.linkText && a.linkUrl) {
+      html += "<p style=\"margin:0 0 8px 0;\"><a href=\"" + escapeHtml(a.linkUrl) + "\" style=\"" + LINK_STIL + "\">" + escapeHtml(a.linkText) + "</a></p>\n";
+    }
+    if (a.fotoDatei) {
+      const groesse = ["200", "350", "552"].indexOf(a.fotoGroesse) >= 0 ? a.fotoGroesse : "350";
+      const vollbild = a.fotoVollbild || a.fotoDatei;
+      const img = "<img src=\"" + escapeHtml(a.fotoDatei) + "\" width=\"" + groesse + "\" alt=\"" + escapeHtml(a.fotoAlt) + "\" style=\"display:block; width:100%; max-width:" + groesse + "px; height:auto; border:0;\">";
+      html += "<p style=\"margin:0 0 4px 0;\"><a href=\"" + escapeHtml(vollbild) + "\" style=\"text-decoration:none;\">" + img + "</a></p>\n";
+      if (a.fotoQuelle) {
+        html += "<p style=\"margin:0 0 8px 0; font-size:13px; line-height:1.5; color:#1a1a1a;\">Foto: " + escapeHtml(a.fotoQuelle) + "</p>\n";
+      }
+    }
+    html += rueckLink("#0032ff");
+    return html;
+  }).join("\n\n");
+
+  let termineHtml = "";
+  if (daten.termine.length) {
+    const eintraege = daten.termine
+      .map(t => "<li style=\"margin-bottom:12px;\"><strong>" + escapeHtml(t.wann) + ":</strong> " + escapeHtml(t.was) + "</li>")
+      .join("\n");
+    termineHtml = "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n<tr>\n<td bgcolor=\"#fdd574\" style=\"padding:20px; background-color:#fdd574; " + FONT + "\">\n<a name=\"termine\"></a>\n<h2 id=\"termine\" style=\"margin:0 0 12px 0; " + FONT + " font-size:22px; line-height:1.3; color:#1a1a1a;\">Termine</h2>\n<ul style=\"margin:0 0 12px 0; padding-left:24px; font-size:16px; line-height:1.6; color:#1a1a1a;\">\n" + eintraege + "\n</ul>\n" + rueckLink("#0d278a") + "\n</td>\n</tr>\n</table>";
+  }
+
+  let linksHtml = "";
+  if (daten.links.length) {
+    const eintraege = daten.links
+      .map(l => "<li style=\"margin-bottom:8px;\"><a href=\"" + escapeHtml(l.url) + "\" style=\"" + LINK_STIL + "\">" + escapeHtml(l.text) + "</a></li>")
+      .join("\n");
+    linksHtml = "<a name=\"dokumente\"></a>\n<h2 id=\"dokumente\" style=\"margin:24px 0 12px 0; " + FONT + " font-size:22px; line-height:1.3; color:#0d278a;\">Dokumente und Links</h2>\n<ul style=\"margin:0 0 8px 0; padding-left:24px;\">\n" + eintraege + "\n</ul>\n" + rueckLink("#0032ff");
+  }
+
+  const kontaktHtml = "<a name=\"kontakt\"></a>\n<h2 id=\"kontakt\" style=\"margin:24px 0 12px 0; " + FONT + " font-size:22px; line-height:1.3; color:#0d278a;\">Kontakt</h2>\n<p style=\"margin:0 0 8px 0;\">Personalrat 57<br>" + PR_ADRESSE_HTML + "<br>Telefon: " + PR_TELEFON + "<br>E-Mail: <a href=\"mailto:" + PR_EMAIL + "\" style=\"" + LINK_STIL + "\">" + PR_EMAIL + "</a>.</p>\n" + rueckLink("#0032ff");
+
+  let mitgliederHtml = "";
+  if (daten.mitglieder.length) {
+    const eintraege = daten.mitglieder
+      .map(m => "<li style=\"margin-bottom:8px;\"><strong>" + escapeHtml(m.name) + "</strong>, " + escapeHtml(m.funktion) + "</li>")
+      .join("\n");
+    mitgliederHtml = "<a name=\"mitglieder\"></a>\n<h2 id=\"mitglieder\" style=\"margin:24px 0 12px 0; " + FONT + " font-size:22px; line-height:1.3; color:#0d278a;\">Mitglieder</h2>\n<ul style=\"margin:0 0 8px 0; padding-left:24px;\">\n" + eintraege + "\n</ul>\n" + rueckLink("#0032ff");
+  }
+
+  return "<!DOCTYPE html>\n<html lang=\"de\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Newsletter des Personalrats – Ausgabe " + escapeHtml(daten.nummer) + "</title>\n</head>\n<body style=\"margin:0; padding:0; background-color:#ffffff;\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#ffffff;\">\n<tr>\n<td align=\"center\" style=\"padding:0;\">\n\n<table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:600px; max-width:600px;\">\n\n<tr>\n<td style=\"padding:24px 24px 16px 24px; background-color:#ffffff;\">\n<img src=\"" + LOGO_SRC + "\" width=\"552\" height=\"87\" alt=\"" + LOGO_ALT + "\" style=\"display:block; width:100%; max-width:552px; height:auto; border:0; " + FONT + "\">\n</td>\n</tr>\n\n<tr>\n<td bgcolor=\"#0d278a\" style=\"padding:24px; background-color:#0d278a;\">\n<h1 style=\"margin:0 0 8px 0; " + FONT + " font-size:28px; line-height:1.3; font-weight:700; color:#ffffff;\">Newsletter des Personalrats</h1>\n<p style=\"margin:0; " + FONT + " font-size:16px; line-height:1.5; color:#ffffff;\">Ausgabe " + escapeHtml(daten.nummer) + " &middot; " + escapeHtml(daten.datum) + "</p>\n</td>\n</tr>\n\n<tr>\n<td style=\"padding:24px; " + FONT + " font-size:16px; line-height:1.6; color:#1a1a1a;\">\n\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n<tr>\n<td bgcolor=\"#0d278a\" style=\"padding:2px; background-color:#0d278a;\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n<tr>\n<td bgcolor=\"#ffffff\" style=\"padding:16px 20px; background-color:#ffffff; " + FONT + "\">\n<h2 id=\"inhalt\" style=\"margin:0 0 12px 0; " + FONT + " font-size:22px; line-height:1.3; color:#0d278a;\">In dieser Ausgabe</h2>\n<ul style=\"margin:0; padding-left:24px; font-size:16px; line-height:1.8; color:#1a1a1a;\">\n" + toc + "\n</ul>\n</td>\n</tr>\n</table>\n</td>\n</tr>\n</table>\n\n" + abschnitteHtml + "\n\n" + termineHtml + "\n\n" + linksHtml + "\n\n" + kontaktHtml + "\n\n" + mitgliederHtml + "\n\n</td>\n</tr>\n\n<tr>\n<td style=\"padding:24px; border-top:2px solid #0d278a; " + FONT + " font-size:14px; line-height:1.6; color:#1a1a1a;\">\n<a name=\"impressum\"></a>\n<h2 id=\"impressum\" style=\"margin:0 0 8px 0; " + FONT + " font-size:18px; line-height:1.3; color:#0d278a;\">Impressum</h2>\n<p style=\"margin:0 0 8px 0;\">" + IMPRESSUM_HTML + "</p>\n<p style=\"margin:0 0 8px 0;\">" + IMPRESSUM_KONTAKT_HTML + " &middot; E-Mail: <a href=\"mailto:" + PR_EMAIL + "\" style=\"" + LINK_STIL + "\">" + PR_EMAIL + "</a></p>\n<p style=\"margin:0 0 8px 0;\">" + FUSS_LINKS_HTML + "</p>\n" + rueckLink("#0032ff") + "\n</td>\n</tr>\n\n</table>\n\n</td>\n</tr>\n</table>\n</body>\n</html>";
+}
+
+function buildFotoListe(daten) {
+  const zeilen = daten.abschnitte
+    .filter(a => a.fotoDatei)
+    .map(a => {
+      const groesse = ["200", "350", "552"].indexOf(a.fotoGroesse) >= 0 ? a.fotoGroesse : "350";
+      let zeile = "Abschnitt „" + a.titel + "“: Datei " + a.fotoDatei + " einfuegen (Anzeigegroesse " + groesse + " px), Alt-Text: " + a.fotoAlt;
+      if (a.fotoQuelle) zeile += ", Quelle: " + a.fotoQuelle;
+      if (a.fotoVollbild) zeile += ", Vollansicht verlinken auf: " + a.fotoVollbild;
+      return zeile;
+    });
+  if (!zeilen.length) return "Diese Ausgabe enthaelt keine Fotos.";
+  return "Foto-Liste fuer die Outlook-Einbindung\n\n" + zeilen.join("\n\n") + "\n\nLogo nicht vergessen: logo-pr.png mit Alt-Text \"" + LOGO_ALT + "\"";
+}
+</script>
+
+<script id="generator-ui">
+"use strict";
+
+function element(tag, attribute, text) {
+  const el = document.createElement(tag);
+  for (const schluessel in attribute) {
+    if (schluessel === "labelFor") {
+      el.htmlFor = attribute[schluessel];
+    } else {
+      el.setAttribute(schluessel, attribute[schluessel]);
+    }
+  }
+  if (text) el.textContent = text;
+  return el;
+}
+
+function beschriftetesFeld(container, labelText, id, typ, placeholder) {
+  container.appendChild(element("label", { labelFor: id }, labelText));
+  const input = element("input", { type: typ || "text", id: id });
+  if (placeholder) input.placeholder = placeholder;
+  container.appendChild(input);
+  return input;
+}
+
+function entfernenKnopf(container, ziel) {
+  const knopf = element("button", { type: "button", class: "sekundaer" }, "Eintrag entfernen");
+  knopf.addEventListener("click", () => ziel.remove());
+  container.appendChild(knopf);
+}
+
+let abschnittNr = 0;
+function addAbschnitt() {
+  abschnittNr += 1;
+  const nr = abschnittNr;
+  const fs = element("fieldset", {});
+  fs.appendChild(element("legend", {}, "Abschnitt " + nr));
+  beschriftetesFeld(fs, "Titel", "abschnitt-titel-" + nr, "text", "z. B. Aktuelles");
+  fs.appendChild(element("label", { labelFor: "abschnitt-text-" + nr }, "Text"));
+  fs.appendChild(element("textarea", { id: "abschnitt-text-" + nr }));
+  beschriftetesFeld(fs, "Link-Text (optional)", "abschnitt-linktext-" + nr);
+  beschriftetesFeld(fs, "Link-Adresse (optional)", "abschnitt-linkurl-" + nr, "url", "https://…");
+  beschriftetesFeld(fs, "Foto (optional)", "abschnitt-foto-" + nr, "file");
+  fs.querySelector("input[type=file]").accept = "image/*";
+  beschriftetesFeld(fs, "Alt-Text des Fotos (Pflicht, sobald ein Foto gewaehlt ist)", "abschnitt-alt-" + nr);
+  fs.appendChild(element("label", { labelFor: "abschnitt-groesse-" + nr }, "Anzeigegroesse des Fotos im Newsletter"));
+  const groesse = element("select", { id: "abschnitt-groesse-" + nr });
+  [["200", "Klein (200 px)"], ["350", "Mittel (350 px, Standard)"], ["552", "Gross (552 px, volle Textbreite)"]].forEach(option => {
+    const el = element("option", { value: option[0] }, option[1]);
+    if (option[0] === "350") el.selected = true;
+    groesse.appendChild(el);
+  });
+  fs.appendChild(groesse);
+  beschriftetesFeld(fs, "Foto-Quelle (optional, z. B. Name der Fotografin oder Agentur)", "abschnitt-quelle-" + nr);
+  beschriftetesFeld(fs, "Link zur Vollansicht (optional, z. B. Intranet-Adresse des Fotos)", "abschnitt-vollbild-" + nr, "url", "https://…");
+  fs.appendChild(element("p", { class: "hinweis" }, "Das Foto wird in Outlook von Hand eingefuegt. Die Foto-Liste (TXT) nennt Datei, Position, Groesse, Alt-Text und Quelle. Damit Empfaenger das Foto per Klick vergroessern koennen, muss es unter einer fuer sie erreichbaren Adresse liegen (z. B. im Intranet) und diese hier als Link zur Vollansicht eingetragen sein. Ohne diesen Link funktioniert die Vollansicht nur in der lokalen Browser-Vorschau."));
+  entfernenKnopf(fs, fs);
+  document.getElementById("abschnitte").appendChild(fs);
+}
+
+let terminNr = 0;
+function addTermin() {
+  terminNr += 1;
+  const nr = terminNr;
+  const div = element("div", { class: "eintrag" });
+  beschriftetesFeld(div, "Wann", "termin-wann-" + nr, "text", "z. B. 12. Maerz 2026, 15:00 Uhr");
+  beschriftetesFeld(div, "Was und wo", "termin-was-" + nr, "text", "z. B. Sitzung, Raum 204");
+  entfernenKnopf(div, div);
+  document.getElementById("termine").appendChild(div);
+}
+
+let linkNr = 0;
+function addLink() {
+  linkNr += 1;
+  const nr = linkNr;
+  const div = element("div", { class: "eintrag" });
+  beschriftetesFeld(div, "Link-Text (sprechend formuliert)", "link-text-" + nr);
+  beschriftetesFeld(div, "Link-Adresse", "link-url-" + nr, "url", "https://…");
+  entfernenKnopf(div, div);
+  document.getElementById("links").appendChild(div);
+}
+
+let mitgliedNr = 0;
+function addMitglied() {
+  mitgliedNr += 1;
+  const nr = mitgliedNr;
+  const div = element("div", { class: "eintrag" });
+  beschriftetesFeld(div, "Name", "mitglied-name-" + nr);
+  beschriftetesFeld(div, "Funktion", "mitglied-funktion-" + nr, "text", "z. B. Vorsitz");
+  entfernenKnopf(div, div);
+  document.getElementById("mitglieder").appendChild(div);
+}
+
+function wert(id) {
+  const el = document.getElementById(id);
+  return el ? el.value.trim() : "";
+}
+
+function sammleDaten() {
+  const fehler = [];
+  const daten = {
+    nummer: wert("nummer") || "[Nummer]",
+    datum: wert("datum") || "[Datum]",
+    abschnitte: [],
+    termine: [],
+    links: [],
+    mitglieder: []
+  };
+
+  document.querySelectorAll("#abschnitte fieldset").forEach((fs, i) => {
+    const nr = i + 1;
+    const titel = fs.querySelector("input[id^=abschnitt-titel]").value.trim();
+    const text = fs.querySelector("textarea").value.trim();
+    const linkText = fs.querySelector("input[id^=abschnitt-linktext]").value.trim();
+    const linkUrl = fs.querySelector("input[id^=abschnitt-linkurl]").value.trim();
+    const fotoInput = fs.querySelector("input[type=file]");
+    const fotoDatei = fotoInput.files.length ? fotoInput.files[0].name : "";
+    const fotoAlt = fs.querySelector("input[id^=abschnitt-alt]").value.trim();
+    const fotoGroesse = fs.querySelector("select[id^=abschnitt-groesse]").value;
+    const fotoQuelle = fs.querySelector("input[id^=abschnitt-quelle]").value.trim();
+    const fotoVollbild = fs.querySelector("input[id^=abschnitt-vollbild]").value.trim();
+
+    if (!titel && !text && !fotoDatei) return;
+    if (!titel) fehler.push("Abschnitt " + nr + ": Bitte einen Titel vergeben.");
+    if (!text && !fotoDatei) fehler.push("Abschnitt „" + titel + "“: Bitte Text oder Foto angeben.");
+    if (fotoDatei && !fotoAlt) fehler.push("Abschnitt „" + titel + "“: Bitte einen Alt-Text fuer das Foto angeben.");
+    if ((linkText && !linkUrl) || (!linkText && linkUrl)) fehler.push("Abschnitt „" + titel + "“: Link-Text und Link-Adresse gehoeren zusammen.");
+
+    daten.abschnitte.push({ titel: titel, text: text, linkText: linkText, linkUrl: linkUrl, fotoDatei: fotoDatei, fotoAlt: fotoAlt, fotoGroesse: fotoGroesse, fotoQuelle: fotoQuelle, fotoVollbild: fotoVollbild });
+  });
+
+  document.querySelectorAll("#termine .eintrag").forEach((div, i) => {
+    const wann = div.querySelector("input[id^=termin-wann]").value.trim();
+    const was = div.querySelector("input[id^=termin-was]").value.trim();
+    if (!wann && !was) return;
+    if (!wann || !was) fehler.push("Termin " + (i + 1) + ": Bitte Wann und Was ausfuellen.");
+    daten.termine.push({ wann: wann, was: was });
+  });
+
+  document.querySelectorAll("#links .eintrag").forEach((div, i) => {
+    const text = div.querySelector("input[id^=link-text]").value.trim();
+    const url = div.querySelector("input[id^=link-url]").value.trim();
+    if (!text && !url) return;
+    if (!text || !url) fehler.push("Link " + (i + 1) + ": Bitte Link-Text und Adresse ausfuellen.");
+    daten.links.push({ text: text, url: url });
+  });
+
+  document.querySelectorAll("#mitglieder .eintrag").forEach((div, i) => {
+    const name = div.querySelector("input[id^=mitglied-name]").value.trim();
+    const funktion = div.querySelector("input[id^=mitglied-funktion]").value.trim();
+    if (!name && !funktion) return;
+    if (!name || !funktion) fehler.push("Mitglied " + (i + 1) + ": Bitte Name und Funktion ausfuellen.");
+    daten.mitglieder.push({ name: name, funktion: funktion });
+  });
+
+  if (!daten.abschnitte.length) fehler.push("Bitte mindestens einen Abschnitt mit Inhalt anlegen.");
+
+  return { daten: daten, fehler: fehler };
+}
+
+let aktuellesHtml = "";
+let aktuelleDaten = null;
+
+document.getElementById("add-abschnitt").addEventListener("click", addAbschnitt);
+document.getElementById("add-termin").addEventListener("click", addTermin);
+document.getElementById("add-link").addEventListener("click", addLink);
+document.getElementById("add-mitglied").addEventListener("click", addMitglied);
+
+document.getElementById("formular").addEventListener("submit", ereignis => {
+  ereignis.preventDefault();
+  const status = document.getElementById("status");
+  const { daten, fehler } = sammleDaten();
+  if (fehler.length) {
+    status.className = "fehler";
+    status.textContent = "Bitte pruefen: " + fehler.join(" ");
+    document.getElementById("ausgabe").hidden = true;
+    return;
+  }
+  status.className = "";
+  status.textContent = "Newsletter erzeugt. Du kannst ihn jetzt herunterladen oder kopieren.";
+  aktuelleDaten = daten;
+  aktuellesHtml = buildNewsletter(daten);
+  document.getElementById("htmlcode").value = aktuellesHtml;
+  document.getElementById("vorschau").srcdoc = aktuellesHtml;
+  document.getElementById("ausgabe").hidden = false;
+});
+
+function dateiSpeichern(inhalt, dateiname, typ) {
+  const blob = new Blob([inhalt], { type: typ });
+  const url = URL.createObjectURL(blob);
+  const a = element("a", { href: url, download: dateiname });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById("download").addEventListener("click", () => {
+  if (!aktuellesHtml) return;
+  const name = (aktuelleDaten.nummer || "newsletter").replace(/[^a-zA-Z0-9_-]+/g, "-");
+  dateiSpeichern(aktuellesHtml, "newsletter-" + name + ".html", "text/html;charset=utf-8");
+});
+
+document.getElementById("fotoliste").addEventListener("click", () => {
+  if (!aktuelleDaten) return;
+  dateiSpeichern(buildFotoListe(aktuelleDaten), "foto-liste.txt", "text/plain;charset=utf-8");
+});
+
+document.getElementById("kopieren").addEventListener("click", async () => {
+  const status = document.getElementById("status");
+  if (!aktuellesHtml) return;
+  try {
+    await navigator.clipboard.writeText(aktuellesHtml);
+    status.className = "";
+    status.textContent = "HTML-Code kopiert.";
+  } catch (e) {
+    const feld = document.getElementById("htmlcode");
+    feld.focus();
+    feld.select();
+    status.className = "";
+    status.textContent = "Code ist markiert – bitte mit Strg+C kopieren.";
+  }
+});
+
+addAbschnitt();
+addTermin();
+addLink();
+addMitglied();
+</script>
+</body>
+</html>
